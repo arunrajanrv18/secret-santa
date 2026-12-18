@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Secret Santa 🎅</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #0b1d3a;
+      --night-deep: #050d1f;
+      --red: #c8102e;
+      --green: #0f7b45;
+      --gold: #ffd166;
+      --snow: #ffffff;
+      --text: #f4f1ea;
+      --muted: #b9c3d6;
+      --card: #fffaf0;
+      --card-text: #2b2b2b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      color: var(--text);
+      background: radial-gradient(ellipse at 50% -10%, #1c3a6e 0%, var(--night) 45%, var(--night-deep) 100%) fixed;
+      background-color: var(--night);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Snow ── */
+    #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .flake {
+      position: absolute; top: -12px; border-radius: 50%; background: var(--snow);
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0%   { transform: translate3d(0, -10vh, 0); }
+      50%  { transform: translate3d(var(--sway), 50vh, 0); }
+      100% { transform: translate3d(0, 110vh, 0); }
+    }
+    .ground {
+      position: fixed; left: -5%; right: -5%; bottom: -40px; height: 90px; z-index: 0;
+      background: #eef3fb; border-radius: 50% 50% 0 0 / 100% 100% 0 0; opacity: .12;
+    }
+
+    /* ── Layout ── */
+    main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 28px 16px 80px; text-align: center; }
+    .eyebrow { margin: 0; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+    h1 {
+      margin: 4px 0 6px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(44px, 12vw, 68px);
+      line-height: 1; color: var(--snow); text-shadow: 0 3px 0 var(--red), 0 0 24px rgba(255,209,102,.35);
+    }
+    .hello { font-size: 22px; font-weight: 800; margin: 18px 0 4px; }
+    .lead { color: var(--muted); margin: 0 auto 22px; max-width: 420px; line-height: 1.5; }
+    .hint { color: var(--muted); font-size: 14px; margin-top: 18px; }
+    .meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+    [hidden] { display: none !important; }
+
+    #mute {
+      position: fixed; top: 12px; right: 12px; z-index: 5; width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: var(--text); font-size: 18px; cursor: pointer;
+    }
+
+    /* ── Gift boxes ── */
+    .boxes {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 18px 14px;
+      max-width: 560px; margin: 0 auto; padding-top: 18px;
+    }
+    .gift {
+      position: relative; aspect-ratio: 1 / 1; border: 0; padding: 0; background: none; cursor: pointer;
+      transition: transform .25s ease, opacity .4s ease, filter .4s ease;
+      animation: drop .6s cubic-bezier(.2,.9,.3,1.3) backwards;
+    }
+    @keyframes drop { from { transform: translateY(-30px) scale(.6); opacity: 0; } }
+    .gift:hover, .gift:focus-visible { transform: translateY(-6px) rotate(-3deg); outline: none; }
+    .gift:focus-visible .body { box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0,0,0,.45); }
+    .gift .body {
+      position: absolute; left: 12%; right: 12%; bottom: 4%; height: 56%; border-radius: 6px;
+      background: var(--wrap);
+      background-image: radial-gradient(rgba(255,255,255,.18) 2px, transparent 2.5px);
+      background-size: 12px 12px;
+      box-shadow: inset 0 -10px 0 rgba(0,0,0,.14), 0 10px 18px rgba(0,0,0,.45);
+    }
+    .gift .body::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 16%; transform: translateX(-50%);
+      background: var(--ribbon);
+    }
+    .gift .lid {
+      position: absolute; left: 6%; right: 6%; top: 30%; height: 16%; border-radius: 5px;
+      background: var(--wrap); filter: brightness(1.12);
+      box-shadow: 0 4px 6px rgba(0,0,0,.3);
+      transition: transform .8s cubic-bezier(.2,.9,.3,1.2), opacity .8s ease;
+    }
+    .gift .lid::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 15%; transform: translateX(-50%);
+      background: var(--ribbon);
+    }
+    .gift .bow { position: absolute; left: 50%; bottom: 70%; width: 64%; height: 120%; transform: translateX(-50%); }
+    .gift .bow::before, .gift .bow::after {
+      content: ''; position: absolute; bottom: 10%; width: 46%; height: 62%;
+      border: 4px solid var(--ribbon); border-radius: 50%;
+    }
+    .gift .bow::before { right: 50%; transform-origin: 100% 100%; transform: rotate(-28deg); }
+    .gift .bow::after { left: 50%; transform-origin: 0% 100%; transform: rotate(28deg); }
+    .gift .knot {
+      position: absolute; left: 50%; top: -22%; width: 20%; height: 60%; transform: translateX(-50%);
+      background: var(--ribbon); border-radius: 40%; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); z-index: 1;
+    }
+    .gift .tag {
+      position: absolute; right: 4%; bottom: 10%; font-size: 11px; font-weight: 800; color: var(--card-text);
+      background: var(--card); border-radius: 3px; padding: 1px 4px; transform: rotate(8deg);
+      box-shadow: 0 1px 2px rgba(0,0,0,.3);
+    }
+
+    .boxes.picking .gift:not(.chosen) { opacity: .35; filter: grayscale(.4); transform: scale(.92); cursor: default; }
+    .gift.chosen { z-index: 2; transform: scale(1.18); }
+    .gift.shaking { animation: shake .45s ease-in-out infinite; }
+    @keyframes shake {
+      0%, 100% { transform: scale(1.18) rotate(0); }
+      20% { transform: scale(1.18) rotate(-9deg); }
+      40% { transform: scale(1.18) rotate(8deg); }
+      60% { transform: scale(1.18) rotate(-6deg); }
+      80% { transform: scale(1.18) rotate(5deg); }
+    }
+    .gift.open .lid { transform: translate(-30%, -260%) rotate(-40deg); opacity: 0; }
+    .gift.open::after {
+      content: ''; position: absolute; left: 20%; right: 20%; top: 20%; height: 50%;
+      background: radial-gradient(circle, rgba(255,209,102,.9), transparent 70%);
+      animation: glow 1s ease-out forwards;
+    }
+    @keyframes glow { from { opacity: 0; transform: scale(.3); } 50% { opacity: 1; } to { opacity: 0; transform: scale(2.4); } }
+
+    /* ── Reveal card ── */
+    .reveal {
+      position: relative; z-index: 2; margin: 26px auto 0; width: calc(100% - 20px); max-width: 440px; padding: 30px 22px 26px;
+      background: var(--card); color: var(--card-text); border-radius: 20px;
+      box-shadow: 0 0 0 6px rgba(200,16,46,.9), 0 0 0 10px rgba(255,255,255,.9), 0 24px 50px rgba(0,0,0,.5);
+      animation: popin .7s cubic-bezier(.2,.9,.3,1.4) both;
+    }
+    @keyframes popin { from { transform: scale(.4) rotate(-6deg); opacity: 0; } }
+    .reveal .label { margin: 0; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #6b6b6b; font-weight: 800; }
+    .reveal .giftee {
+      margin: 10px 0 14px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(40px, 11vw, 58px);
+      line-height: 1.05; color: var(--red); word-break: break-word;
+    }
+    .reveal p { margin: 8px 0; line-height: 1.5; }
+    .reveal .meta .chip { background: #f3ecdc; border-color: #e7dcc4; color: var(--card-text); }
+    .reveal .small { font-size: 14px; color: #555; }
+
+    .notice { max-width: 440px; margin: 30px auto 0; padding: 26px 22px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); line-height: 1.55; }
+    .error { margin: 18px auto 0; max-width: 420px; padding: 12px 16px; border-radius: 12px; background: rgba(200,16,46,.25); border: 1px solid rgba(255,120,120,.5); }
+    .loading { color: var(--muted); margin-top: 14px; min-height: 1.5em; }
+    .retry {
+      margin-top: 14px; padding: 10px 22px; border-radius: 999px; border: 0; cursor: pointer;
+      background: var(--green); color: #fff; font: 800 16px 'Nunito', system-ui, sans-serif;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #snow { display: none; }
+      .gift, .reveal { animation: none !important; }
+      .gift.shaking { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+  <div class="ground" aria-hidden="true"></div>
+  <button id="mute" type="button" aria-label="Mute sounds" title="Sound on/off">🔊</button>
+
+  <main>
+    <p class="eyebrow" id="event"></p>
+    <h1>Secret Santa</h1>
+
+    <section id="view-ready" hidden>
+      <p class="hello">Ho ho ho, <span id="me"></span>! 🎅</p>
+      <p class="lead">Pick any gift box under the tree. Inside is the name of the colleague you'll be Secret Santa for.</p>
+      <div id="boxes" class="boxes" role="group" aria-label="Gift boxes"></div>
+      <p class="loading" id="loading" aria-live="polite"></p>
+      <p class="hint" id="left"></p>
+    </section>
+
+    <section id="view-reveal" hidden aria-live="polite">
+      <div class="reveal">
+        <p class="label">You are Secret Santa for</p>
+        <p class="giftee" id="giftee"></p>
+        <div class="meta" id="reveal-meta"></div>
+        <p id="reveal-note" class="small"></p>
+        <p class="small"><strong>Shhh… keep it secret!</strong> 🤫</p>
+      </div>
+    </section>
+
+    <section id="view-invalid" hidden>
+      <div class="notice">
+        <p style="font-size:40px;margin:0">🦌</p>
+        <p><strong>Hmm, this link doesn't look right.</strong></p>
+        <p>Please open the gift box link from your Secret Santa email. If it still doesn't work, ask <span id="org">the organizer</span> for a fresh one.</p>
+      </div>
+    </section>
+
+    <p id="view-loading" class="loading">Checking Santa's list… 📜</p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <button id="retry" class="retry" type="button" hidden>Try again</button>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
+  <script>
+    // ⬇️ Paste your Apps Script web app URL here (Deploy → Manage deployments → Web app URL, ends in /exec)
+    var API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+  </script>
+  <script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var WRAPS = [
+      ['#c8102e', '#ffd166'], ['#0f7b45', '#fff4dc'], ['#1d4ed8', '#f1f5f9'], ['#7c3aed', '#fde68a'],
+      ['#e76f51', '#1e3a5f'], ['#f5f0e1', '#c8102e'], ['#0e7490', '#fecaca'], ['#b45309', '#fef3c7'],
+      ['#be185d', '#e0f2fe'], ['#166534', '#c8102e']
+    ];
+    var busy = false;
+
+    // ── Sound (Web Audio, no files) ──
+    var muted = false, ctx = null;
+    try { muted = localStorage.getItem('ss-muted') === '1'; } catch (e) {}
+    function setMuteIcon() {
+      $('mute').textContent = muted ? '🔇' : '🔊';
+      $('mute').setAttribute('aria-label', muted ? 'Unmute sounds' : 'Mute sounds');
+    }
+    $('mute').addEventListener('click', function () {
+      muted = !muted;
+      try { localStorage.setItem('ss-muted', muted ? '1' : '0'); } catch (e) {}
+      setMuteIcon();
+      if (!muted) { audio(); bell(1318.5, 0, 0.35); }
+    });
+    setMuteIcon();
+
+    function audio() {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    function tone(freq, start, dur, type, vol) {
+      var c = ctx; if (!c || muted) return;
+      var t0 = c.currentTime + start;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    function bell(f, start, dur) {
+      tone(f, start, dur, 'sine', 0.16);
+      tone(f * 2, start, dur * 0.6, 'sine', 0.05);
+      tone(f * 3.01, start, dur * 0.3, 'sine', 0.025);
+    }
+    function sleighBells(start, count) {
+      for (var i = 0; i < count; i++) tone(2400 + Math.random() * 2400, start + i * 0.06 + Math.random() * 0.02, 0.05, 'square', 0.012);
+    }
+    function rattle() { for (var i = 0; i < 4; i++) tone(180 + Math.random() * 120, i * 0.09, 0.06, 'triangle', 0.08); }
+    function pop() { tone(520, 0, 0.12, 'triangle', 0.2); tone(1040, 0.05, 0.25, 'sine', 0.1); sleighBells(0.05, 8); }
+    function jingle() {
+      // "Jingle Bells" chorus opening (traditional, public domain)
+      var E = 659.25, G = 783.99, C = 523.25, D = 587.33, q = 0.2, t = 0.1;
+      [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4]].forEach(function (n) {
+        bell(n[0], t, q * n[1] + 0.25);
+        t += q * n[1];
+      });
+      sleighBells(0.1, 24);
+    }
+
+    // ── Snow ──
+    (function makeSnow() {
+      var box = $('snow'), n = window.innerWidth < 600 ? 45 : 80;
+      for (var i = 0; i < n; i++) {
+        var f = document.createElement('span'), size = 2 + Math.random() * 5;
+        f.className = 'flake';
+        f.style.left = (Math.random() * 100) + 'vw';
+        f.style.width = f.style.height = size + 'px';
+        f.style.opacity = (0.35 + Math.random() * 0.6).toFixed(2);
+        f.style.animationDuration = (7 + Math.random() * 10) + 's';
+        f.style.animationDelay = (-Math.random() * 15) + 's';
+        f.style.setProperty('--sway', ((Math.random() - 0.5) * 80) + 'px');
+        if (size < 3.5) f.style.filter = 'blur(1px)';
+        box.appendChild(f);
+      }
+    })();
+
+    // ── Confetti ──
+    function celebrate(big) {
+      if (!window.confetti) return;
+      var colors = ['#c8102e', '#0f7b45', '#ffd166', '#ffffff', '#7cc6fe'];
+      confetti({ particleCount: big ? 160 : 70, spread: 100, startVelocity: 45, origin: { y: 0.55 }, colors: colors, disableForReducedMotion: true });
+      if (big) {
+        setTimeout(function () {
+          confetti({ particleCount: 70, angle: 60, spread: 70, origin: { x: 0, y: 0.75 }, colors: colors, disableForReducedMotion: true });
+          confetti({ particleCount: 70, angle: 120, spread: 70, origin: { x: 1, y: 0.75 }, colors: colors, disableForReducedMotion: true });
+        }, 350);
+      }
+    }
+
+    // ── Views ──
+    function chips(el) {
+      el.textContent = '';
+      if (BOOT.budget) el.appendChild(chip('💰 Budget: ' + BOOT.budget));
+      if (BOOT.date) el.appendChild(chip('📅 Exchange: ' + BOOT.date));
+    }
+    function chip(text) { var s = document.createElement('span'); s.className = 'chip'; s.textContent = text; return s; }
+    function show(id) {
+      ['view-ready', 'view-reveal', 'view-invalid'].forEach(function (v) { $(v).hidden = v !== id; });
+    }
+    function showError(msg) { $('error').textContent = msg; $('error').hidden = false; }
+
+    function renderBoxes(n) {
+      var wrap = $('boxes');
+      var palette = WRAPS.slice().sort(function () { return Math.random() - 0.5; });
+      for (var i = 0; i < n; i++) {
+        var c = palette[i % palette.length];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gift';
+        b.setAttribute('aria-label', 'Gift box ' + (i + 1));
+        b.style.setProperty('--wrap', c[0]);
+        b.style.setProperty('--ribbon', c[1]);
+        b.style.animationDelay = (i * 0.05) + 's';
+        b.innerHTML = '<span class="body"></span><span class="lid"><span class="bow"></span><span class="knot"></span></span><span class="tag">' + (i + 1) + '</span>';
+        b.addEventListener('click', onPick);
+        wrap.appendChild(b);
+      }
+      $('left').textContent = n === 1
+        ? 'Only one gift box left under the tree. It must be yours! 🎄'
+        : n + ' gift boxes under the tree. Choose wisely! 🎄';
+    }
+
+    var rattleTimer = null;
+    function onPick(ev) {
+      if (busy) return;
+      busy = true;
+      audio(); // unlock audio on this tap
+      var btn = ev.currentTarget;
+      $('error').hidden = true;
+      $('boxes').classList.add('picking');
+      btn.classList.add('chosen', 'shaking');
+      $('loading').textContent = 'Shaking the box… 🎁';
+      rattle();
+      rattleTimer = setInterval(rattle, 450);
+      var started = Date.now();
+
+      function done(fn) {
+        setTimeout(function () { clearInterval(rattleTimer); fn(); }, Math.max(0, 1600 - (Date.now() - started)));
+      }
+      api('pick').then(function (res) {
+        done(function () {
+          if (!res || !res.ok) return failPick(btn, (res && res.message) || 'Something went wrong. Please try again.');
+          openBox(btn, res);
+        });
+      }, function () {
+        done(function () { failPick(btn, 'Couldn\'t reach Santa\'s workshop. Check your connection and try again.'); });
+      });
+    }
+
+    function failPick(btn, msg) {
+      btn.classList.remove('chosen', 'shaking');
+      $('boxes').classList.remove('picking');
+      $('loading').textContent = '';
+      showError(msg);
+      busy = false;
+    }
+
+    function openBox(btn, res) {
+      btn.classList.remove('shaking');
+      btn.classList.add('open');
+      $('loading').textContent = '';
+      pop();
+      setTimeout(function () {
+        reveal(res.giftee, res.emailed === false
+          ? 'We couldn\'t email you a copy, so please note this name down! 📝'
+          : '📩 We\'ve also emailed this to you.');
+        jingle();
+        celebrate(true);
+      }, 750);
+    }
+
+    function reveal(name, note) {
+      $('giftee').textContent = name;
+      $('reveal-note').textContent = note;
+      chips($('reveal-meta'));
+      show('view-reveal');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ── Talking to Apps Script ──
+    // The token lives in the URL fragment (#t=…), which browsers never send to the
+    // page host, so only Apps Script ever sees it.
+    var BOOT = {};
+    var TOKEN = (function () {
+      var m = /[#&?]t=([a-f0-9]{64})/i.exec(location.hash + location.search);
+      return m ? m[1].toLowerCase() : '';
+    })();
+
+    function api(action) {
+      var url = API_URL + '?api=' + action + '&t=' + encodeURIComponent(TOKEN) + '&_=' + Date.now();
+      return fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'follow' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }
+
+    // ── Boot ──
+    function start(data) {
+      BOOT = data || {};
+      $('event').textContent = BOOT.event || '';
+      if (BOOT.organizer) $('org').textContent = BOOT.organizer;
+      $('view-loading').hidden = true;
+      if (BOOT.state === 'ready') {
+        $('me').textContent = BOOT.name;
+        renderBoxes(BOOT.boxes || 1);
+        show('view-ready');
+      } else if (BOOT.state === 'picked') {
+        reveal(BOOT.giftee, 'You already opened your gift box. Here\'s your pick again. 🎁');
+        setTimeout(function () { celebrate(false); }, 400);
+      } else {
+        show('view-invalid');
+      }
+    }
+
+    function load() {
+      $('error').hidden = true;
+      $('view-loading').hidden = false;
+      $('retry').hidden = true;
+      if (!TOKEN || API_URL.indexOf('/exec') === -1) return start({ state: 'invalid' });
+      api('boot').then(start, function () {
+        $('view-loading').hidden = true;
+        showError('Couldn\'t reach Santa\'s workshop. Check your connection and try again.');
+        $('retry').hidden = false;
+      });
+    }
+    $('retry').addEventListener('click', load);
+    load();
+  })();
+  </script>
+</body>
+</html>
